@@ -54,7 +54,7 @@ Uma fatura nunca é lançada duas vezes, mesmo com queda no meio, retry após ti
 | **Diário de lançamentos** (`robo/servicos/diario.py`) | Robô cai depois de lançar no ERP e antes de mover o PDF | Cada protocolo é gravado em `dados/diario_lancamentos.jsonl` com `fsync` **antes** de mover o arquivo. Na retomada, o mesmo PDF (mesmo hash) é reconhecido e **não é relançado**. Outro arquivo com a mesma nota (fornecedor reenviou) vira erro de negócio sem nem abrir o ERP. |
 | **Conciliação no reenvio** (`erp_web.lancar_fatura`) | O ERP grava, mas a resposta se perde (timeout) e o retry recebe "nota duplicada" | No reenvio, o robô procura a nota na lista do ERP e recupera o protocolo em vez de acusar erro. |
 
-Do lado do ERP ([erp-fullstack](https://github.com/DeividiLuccasdev/erp-fullstack/tree/feat/contas-a-pagar)), o índice único `(CNPJ, nota)` decide a duplicidade mesmo com lançamentos simultâneos, e as rotas de escrita aceitam `Idempotency-Key`. Conflitos de concorrência que o ERP devolve ("Conflito com outra operação simultânea", "servidor ocupado") são tratados pelo robô como **erro de sistema**, com retry.
+Do lado do ERP ([erp-fullstack](https://github.com/DeividiLuccasdev/erp-fullstack/blob/main/docs/concorrencia.md#contas-a-pagar)), o índice único `(CNPJ, nota)` decide a duplicidade mesmo com lançamentos simultâneos, e as rotas de escrita aceitam `Idempotency-Key`. Conflitos de concorrência que o ERP devolve ("Conflito com outra operação simultânea", "servidor ocupado") são tratados pelo robô como **erro de sistema**, com retry.
 
 Cada PDF termina em `processados/` ou `erros/`, então uma nova execução nunca o reprocessa.
 
@@ -75,7 +75,7 @@ Com o ERP ligado, a `fatura_007_duplicada.pdf` (outro arquivo com a mesma nota d
 
 ## Como rodar
 
-Pré-requisitos: Python 3.11+ e, para lançar no ERP, o [erp-fullstack](https://github.com/DeividiLuccasdev/erp-fullstack) rodando, com o módulo Contas a Pagar (branch [`feat/contas-a-pagar`](https://github.com/DeividiLuccasdev/erp-fullstack/tree/feat/contas-a-pagar)).
+Pré-requisitos: Python 3.11+ e, para lançar no ERP, o [erp-fullstack](https://github.com/DeividiLuccasdev/erp-fullstack) rodando; o módulo Contas a Pagar já está na `main` dele ([PR #8](https://github.com/DeividiLuccasdev/erp-fullstack/pull/8)).
 
 ```bash
 python -m venv .venv
