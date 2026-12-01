@@ -3,6 +3,8 @@
 O ERP é uma SPA em React (sem rotas por URL): o robô faz login, clica no menu
 "Contas a Pagar", abre "+ Nova Conta", preenche o formulário e lê o protocolo.
 """
+from pathlib import Path
+
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 from playwright.sync_api import TimeoutError as PwTimeout
 
@@ -16,10 +18,12 @@ _MENU = "nav button:has-text('Contas a Pagar')"
 
 class ERPWeb:
     def __init__(self, url_base: str, usuario: str, senha: str, headless: bool = True,
-                 timeout_ms: int = 8000, navegador: str = "chromium"):
+                 timeout_ms: int = 8000, navegador: str = "chromium",
+                 pasta_video: Path | None = None, lentidao_ms: int = 0):
         self.url_base = url_base.rstrip("/")
         self.usuario, self.senha = usuario, senha
         self.headless, self.timeout_ms, self.navegador = headless, timeout_ms, navegador
+        self.pasta_video, self.lentidao_ms = pasta_video, lentidao_ms
         self._pw: Playwright | None = None
         self._browser: Browser | None = None
         self.page: Page | None = None
@@ -27,13 +31,18 @@ class ERPWeb:
     # ---------- ciclo de vida ----------
     def abrir(self) -> None:
         self._pw = sync_playwright().start()
-        self._browser = getattr(self._pw, self.navegador).launch(headless=self.headless)
-        self.page = self._browser.new_page()
+        self._browser = getattr(self._pw, self.navegador).launch(headless=self.headless, slow_mo=self.lentidao_ms)
+        opcoes = {"viewport": {"width": 1280, "height": 720}}
+        if self.pasta_video:  # evidência da execução: um .webm por sessão do navegador
+            opcoes |= {"record_video_dir": str(self.pasta_video), "record_video_size": {"width": 1280, "height": 720}}
+        self.page = self._browser.new_context(**opcoes).new_page()
         self.page.set_default_timeout(self.timeout_ms)
         self.login()
 
     def fechar(self) -> None:
-        for acao in (lambda: self._browser and self._browser.close(), lambda: self._pw and self._pw.stop()):
+        # fechar o contexto antes do navegador é o que finaliza o arquivo de vídeo
+        for acao in (lambda: self.page and self.page.context.close(),
+                     lambda: self._browser and self._browser.close(), lambda: self._pw and self._pw.stop()):
             try:
                 acao()
             except Exception:

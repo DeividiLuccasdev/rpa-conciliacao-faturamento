@@ -72,7 +72,7 @@ python main.py                              # execução completa (precisa do ER
 python main.py --sem-erp                    # simulação: extrai e valida, sem lançar no ERP
 ```
 
-Para ler do e-mail, mude `entrada.origem` para `"imap"` no `config.json` e preencha `IMAP_USUARIO`/`IMAP_SENHA` (no Gmail, use uma **senha de app**). Para ver o navegador trabalhando, mude `erp.headless` para `false`.
+Para ler do e-mail, mude `entrada.origem` para `"imap"` no `config.json` e preencha `IMAP_USUARIO`/`IMAP_SENHA` (no Gmail, use uma **senha de app**). Para ver o navegador trabalhando, mude `erp.headless` para `false`. Para guardar um **vídeo da execução** como evidência, ligue `erp.gravar_video` (o `.webm` vai para `dados/saida/videos`); `erp.lentidao_ms` deixa as ações mais lentas para quem for assistir.
 
 ## Testes
 

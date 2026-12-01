@@ -31,5 +31,5 @@ class Config:
 def carregar_config(arquivo: str | Path | None = None) -> Config:
     load_dotenv(RAIZ / ".env")
     arquivo = Path(arquivo) if arquivo else RAIZ / "config" / "config.json"
-    with open(arquivo, encoding="utf-8") as f:
+    with open(arquivo, encoding="utf-8-sig") as f:  # aceita BOM (ex.: salvo no Bloco de Notas)
         return Config(json.load(f))

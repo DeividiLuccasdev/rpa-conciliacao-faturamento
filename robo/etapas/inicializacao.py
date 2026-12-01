@@ -23,7 +23,9 @@ def executar(c: Contexto) -> None:
 
     erp = cfg["erp"]
     c.erp = ERPWeb(erp["url_base"], Config.segredo("ERP_USUARIO"), Config.segredo("ERP_SENHA"),
-                   headless=erp["headless"], timeout_ms=erp["timeout_ms"], navegador=erp["navegador"])
+                   headless=erp["headless"], timeout_ms=erp["timeout_ms"], navegador=erp["navegador"],
+                   pasta_video=cfg.caminho("pasta_saida") / "videos" if erp.get("gravar_video") else None,
+                   lentidao_ms=int(erp.get("lentidao_ms", 0)))
     com_retry(c.erp.abrir, "Abrir ERP e fazer login", c.tentativas, c.espera, ETAPA,
               ao_falhar=c.erp.fechar)
     c.log.info(f"ERP aberto em {erp['url_base']} e login feito.", extra=ctx(ETAPA))

@@ -30,7 +30,9 @@
     "url_base": "http://localhost:5173",
     "headless": true,
     "timeout_ms": 8000,
-    "navegador": "chromium"
+    "navegador": "chromium",
+    "gravar_video": false,
+    "lentidao_ms": 0
   },
   "relatorio": {
     "prefixo_arquivo": "relatorio_faturas"
