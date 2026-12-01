@@ -6,6 +6,7 @@ from pathlib import Path
 from robo.framework.config import Config
 from robo.modelos import Transacao
 from robo.servicos.cnpj_api import ConsultaCNPJ
+from robo.servicos.diario import DiarioLancamentos
 from robo.servicos.erp_web import ERPWeb
 
 
@@ -15,6 +16,7 @@ class Contexto:
     log: logging.Logger
     cnpj: ConsultaCNPJ | None = None
     erp: ERPWeb | None = None
+    diario: DiarioLancamentos | None = None
     fila: list[Transacao] = field(default_factory=list)
     concluidas: list[Transacao] = field(default_factory=list)
     relatorio: Path | None = None

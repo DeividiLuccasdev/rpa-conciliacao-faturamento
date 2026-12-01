@@ -2,6 +2,9 @@
   "geral": {
     "nome_robo": "Conciliacao e Faturamento",
     "pasta_entrada": "dados/entrada",
+    "pasta_em_processamento": "dados/em_processamento",
+    "arquivo_trava": "dados/robo.lock",
+    "arquivo_diario": "dados/diario_lancamentos.jsonl",
     "pasta_processados": "dados/processados",
     "pasta_erros": "dados/erros",
     "pasta_saida": "dados/saida",

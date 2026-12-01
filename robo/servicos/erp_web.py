@@ -13,6 +13,9 @@ from robo.modelos import Fatura
 
 # Mensagens do ERP que indicam problema no DADO (não adianta repetir)
 _ERROS_NEGOCIO = ("duplicada", "dados inválidos", "inválido")
+# Conflito de concorrência (409 "Conflito com outra operação simultânea"), banco ocupado
+# (503) e chave de idempotência ainda em uso: transitórios, então vale o retry
+_ERROS_TRANSITORIOS = ("conflito", "simultânea", "tente novamente", "ocupado")
 _MENU = "nav button:has-text('Contas a Pagar')"
 
 
@@ -117,6 +120,8 @@ class ERPWeb:
 
         if p.locator(".alerta-erro").count():
             msg = p.inner_text(".alerta-erro").strip()
+            if any(t in msg.lower() for t in _ERROS_TRANSITORIOS):
+                raise SystemException(f"Conflito/indisponibilidade temporária no ERP: {msg}")
             if reenvio and "duplicada" in msg.lower():
                 protocolo = self.buscar_protocolo(f)
                 if protocolo:

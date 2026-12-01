@@ -43,7 +43,20 @@ Um erro numa fatura nunca derruba a fila. Só uma falha na inicialização (ex.:
 
 **Logs estruturados.** Cada execução grava `logs/execucao_AAAAMMDD_HHMMSS.txt` (legível) e `.csv` (para filtrar no Excel), com data/hora, nível (`INFO`, `WARNING`, `ERROR`, `CRITICAL`), etapa, arquivo e mensagem.
 
-**Sem reprocessamento.** Cada PDF sai da entrada ao terminar (`processados/` ou `erros/`). E o ERP recusa a mesma nota do mesmo fornecedor (índice único no banco), então nem duas execuções simultâneas duplicam um lançamento.
+## Idempotência e concorrência
+
+Uma fatura nunca é lançada duas vezes, mesmo com queda no meio, retry após timeout ou duas execuções ao mesmo tempo. São quatro camadas, da mais externa para a mais interna:
+
+| Camada | Problema que resolve | Como |
+| --- | --- | --- |
+| **Trava de instância** (`robo/framework/trava.py`) | Um agendamento dispara enquanto outra execução ainda roda | Arquivo `dados/robo.lock` criado com `O_CREAT \| O_EXCL` (atômico). A segunda execução sai com código 2 sem tocar em nada. Trava de execução que caiu (PID morto) é assumida, com um marcador exclusivo para que dois processos não a assumam juntos. |
+| **Reserva atômica dos PDFs** (`obter_transacoes.reservar`) | Dois processos pegando o mesmo arquivo | Cada PDF é reservado com um marcador `O_EXCL` e movido para `em_processamento/`. Só renomear não basta no Windows: dois `rename` simultâneos do mesmo arquivo podem ambos "dar certo", e o teste com 4 threads disputando 300 arquivos pegou exatamente isso. |
+| **Diário de lançamentos** (`robo/servicos/diario.py`) | Robô cai depois de lançar no ERP e antes de mover o PDF | Cada protocolo é gravado em `dados/diario_lancamentos.jsonl` com `fsync` **antes** de mover o arquivo. Na retomada, o mesmo PDF (mesmo hash) é reconhecido e **não é relançado**. Outro arquivo com a mesma nota (fornecedor reenviou) vira erro de negócio sem nem abrir o ERP. |
+| **Conciliação no reenvio** (`erp_web.lancar_fatura`) | O ERP grava, mas a resposta se perde (timeout) e o retry recebe "nota duplicada" | No reenvio, o robô procura a nota na lista do ERP e recupera o protocolo em vez de acusar erro. |
+
+Do lado do ERP ([erp-fullstack](https://github.com/DeividiLuccasdev/erp-fullstack/tree/feat/contas-a-pagar)), o índice único `(CNPJ, nota)` decide a duplicidade mesmo com lançamentos simultâneos, e as rotas de escrita aceitam `Idempotency-Key`. Conflitos de concorrência que o ERP devolve ("Conflito com outra operação simultânea", "servidor ocupado") são tratados pelo robô como **erro de sistema**, com retry.
+
+Cada PDF termina em `processados/` ou `erros/`, então uma nova execução nunca o reprocessa.
 
 ## Exemplo de execução
 
@@ -58,7 +71,7 @@ WARNING | Processamento | fatura_006_cnpj_inapto.pdf      | Erro de negócio: Em
 INFO    | Encerramento  | -                               | Resumo: Total de faturas=7, Sucesso=4, Erro de Negócio=3, Erro de Sistema=0
 ```
 
-Com o ERP ligado, a `fatura_007_duplicada.pdf` (mesma nota da 001) também vira erro de negócio, porque o ERP responde "Nota duplicada".
+Com o ERP ligado, a `fatura_007_duplicada.pdf` (outro arquivo com a mesma nota da 001) também vira erro de negócio: o diário de lançamentos a barra antes de chegar ao ERP.
 
 ## Como rodar
 
@@ -86,7 +99,7 @@ Para ler do e-mail, mude `entrada.origem` para `"imap"` no `config.json` e preen
 pytest
 ```
 
-18 testes cobrem a extração com layouts diferentes, os dígitos verificadores, PDFs corrompidos, o fallback entre as APIs, a separação negócio/sistema, o retry (repete erro de sistema, nunca repete erro de negócio) e o relatório. As APIs são simuladas, então os testes rodam offline.
+27 testes cobrem a extração com layouts diferentes, os dígitos verificadores, PDFs corrompidos, o fallback entre as APIs, a separação negócio/sistema, o retry (repete erro de sistema, nunca repete erro de negócio), o relatório e a concorrência: 5 processos disputando a trava (só um roda), 4 threads disputando 300 PDFs (cada um reservado uma única vez), trava órfã, retomada após queda e o diário (mesmo arquivo não relança; outro arquivo com a mesma nota é erro; linha truncada por queda é ignorada). As APIs são simuladas, então os testes rodam offline.
 
 ## Estrutura
 
@@ -94,9 +107,9 @@ pytest
 main.py                     # máquina de estados (REFramework)
 config/config.json          # configuração externa
 robo/
-├── framework/              # config, logger, exceções, retry
+├── framework/              # config, logger, exceções, retry, trava de instância
 ├── etapas/                 # inicializacao, obter_transacoes, processar_transacao, encerramento
-├── servicos/               # email_entrada, extrator_pdf, cnpj_api, erp_web, relatorio_excel, notificacao
+├── servicos/               # email_entrada, extrator_pdf, cnpj_api, erp_web, diario, relatorio_excel, notificacao
 └── modelos.py              # Fatura e Transacao
 ferramentas/                # gerador de faturas de teste
 tests/

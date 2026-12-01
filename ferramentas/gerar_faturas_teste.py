@@ -20,7 +20,7 @@ CASOS = [
     ("fatura_004_sem_valor.pdf", "4410", "33.000.167/0001-01", None, 10, "negócio: sem valor"),
     ("fatura_005_cnpj_invalido.pdf", "7781", "12.345.678/0001-00", "1.000,00", 10, "negócio: DV inválido"),
     ("fatura_006_cnpj_inapto.pdf", "9901", "11.444.777/0001-61", "450,00", 10, "negócio: empresa INAPTA na Receita"),
-    ("fatura_007_duplicada.pdf", "1001", "33.000.167/0001-01", "15.430,90", 15, "negócio: nota repetida"),
+    ("fatura_007_duplicada.pdf", "1001", "33.000.167/0001-01", "15.430,90", 15, "negócio: fornecedor reenviou a nota 1001"),
 ]
 
 
@@ -46,6 +46,8 @@ def gerar(destino: Path) -> list[Path]:
         ]
         if valor:
             linhas.append(f"Valor Total: R$ {valor}")
+        # Cada arquivo é um documento distinto (conteúdo e hash próprios), como na vida real
+        linhas += ["", f"Documento: {nome.removesuffix('.pdf')}"]
         for linha in linhas:
             pdf.cell(0, 8, linha, new_x="LMARGIN", new_y="NEXT")
         arquivo = destino / nome

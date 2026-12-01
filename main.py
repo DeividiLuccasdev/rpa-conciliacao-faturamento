@@ -15,6 +15,7 @@ from robo.etapas import encerramento, inicializacao, obter_transacoes, processar
 from robo.etapas.contexto import Contexto
 from robo.framework.config import carregar_config
 from robo.framework.logger import criar_logger, ctx
+from robo.framework.trava import RoboJaEmExecucao, TravaInstancia
 
 
 def main() -> int:
@@ -26,7 +27,26 @@ def main() -> int:
 
     config = carregar_config(args.config)
     log = criar_logger(config.caminho("pasta_logs"))
-    c = Contexto(config=config, log=log, sem_erp=args.sem_erp)
+
+    # Uma execução por vez: um agendamento que dispara enquanto outra roda sai sem tocar em nada
+    trava = TravaInstancia(config.caminho("arquivo_trava"))
+    try:
+        trava.adquirir()
+    except RoboJaEmExecucao as e:
+        log.warning(f"{e} Esta execução foi encerrada sem processar nada.", extra=ctx("Main"))
+        return 2
+    if trava.assumiu_orfa is not None:
+        log.warning(f"Trava de uma execução anterior que não terminou (PID {trava.assumiu_orfa.get('pid', '?')}) "
+                    "foi assumida; itens pendentes serão retomados.", extra=ctx("Main"))
+
+    try:
+        return _executar(config, log, args.sem_erp)
+    finally:
+        trava.liberar()
+
+
+def _executar(config, log, sem_erp: bool) -> int:
+    c = Contexto(config=config, log=log, sem_erp=sem_erp)
     log.info(f"=== {config['geral']['nome_robo']}: início ===", extra=ctx("Main"))
 
     try:

@@ -4,6 +4,7 @@ from robo.framework.config import Config
 from robo.framework.logger import ctx
 from robo.framework.retry import com_retry
 from robo.servicos.cnpj_api import ConsultaCNPJ
+from robo.servicos.diario import DiarioLancamentos
 from robo.servicos.erp_web import ERPWeb
 
 ETAPA = "Inicializacao"
@@ -11,8 +12,10 @@ ETAPA = "Inicializacao"
 
 def executar(c: Contexto) -> None:
     cfg = c.config
-    for chave in ("pasta_entrada", "pasta_processados", "pasta_erros", "pasta_saida"):
+    for chave in ("pasta_entrada", "pasta_em_processamento", "pasta_processados", "pasta_erros", "pasta_saida"):
         cfg.caminho(chave).mkdir(parents=True, exist_ok=True)
+
+    c.diario = DiarioLancamentos(cfg.caminho("arquivo_diario"))
 
     api = cfg["api_cnpj"]
     c.cnpj = ConsultaCNPJ(api["provedores"], api["timeout_seg"], api["situacoes_aceitas"])
