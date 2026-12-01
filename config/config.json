@@ -31,6 +31,7 @@
     "headless": true,
     "timeout_ms": 8000,
     "navegador": "chromium",
+    "canal": "",
     "gravar_video": false,
     "lentidao_ms": 0
   },

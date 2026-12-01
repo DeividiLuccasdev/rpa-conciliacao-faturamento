@@ -19,11 +19,12 @@ _MENU = "nav button:has-text('Contas a Pagar')"
 class ERPWeb:
     def __init__(self, url_base: str, usuario: str, senha: str, headless: bool = True,
                  timeout_ms: int = 8000, navegador: str = "chromium",
-                 pasta_video: Path | None = None, lentidao_ms: int = 0):
+                 pasta_video: Path | None = None, lentidao_ms: int = 0, canal: str = ""):
         self.url_base = url_base.rstrip("/")
         self.usuario, self.senha = usuario, senha
         self.headless, self.timeout_ms, self.navegador = headless, timeout_ms, navegador
         self.pasta_video, self.lentidao_ms = pasta_video, lentidao_ms
+        self.canal = canal  # "chrome"/"msedge" usa o navegador instalado em vez do Chromium do Playwright
         self._pw: Playwright | None = None
         self._browser: Browser | None = None
         self.page: Page | None = None
@@ -31,7 +32,10 @@ class ERPWeb:
     # ---------- ciclo de vida ----------
     def abrir(self) -> None:
         self._pw = sync_playwright().start()
-        self._browser = getattr(self._pw, self.navegador).launch(headless=self.headless, slow_mo=self.lentidao_ms)
+        opcoes_launch = {"headless": self.headless, "slow_mo": self.lentidao_ms}
+        if self.canal:
+            opcoes_launch["channel"] = self.canal
+        self._browser = getattr(self._pw, self.navegador).launch(**opcoes_launch)
         opcoes = {"viewport": {"width": 1280, "height": 720}}
         if self.pasta_video:  # evidência da execução: um .webm por sessão do navegador
             opcoes |= {"record_video_dir": str(self.pasta_video), "record_video_size": {"width": 1280, "height": 720}}

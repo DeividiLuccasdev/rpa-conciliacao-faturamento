@@ -6,6 +6,12 @@ Robô de back-office financeiro que lê faturas de fornecedores em PDF, valida o
 E-mail (IMAP) ou pasta ──► PDF ──► Regex ──► BrasilAPI / ReceitaWS ──► ERP (Playwright) ──► Excel + notificação
 ```
 
+## Demonstração
+
+[![Robô lançando faturas no Contas a Pagar do erp-fullstack](docs/demo-capa.jpg)](docs/demo-robo-rpa.mp4)
+
+▶️ [Assista ao vídeo (14 s)](docs/demo-robo-rpa.mp4): o robô faz login, abre *Contas a Pagar*, lança as faturas válidas e recebe os protocolos; no fim, o próprio ERP recusa a nota duplicada. O vídeo foi gravado pelo robô com a opção `erp.gravar_video`.
+
 ## O fluxo
 
 | # | Etapa | O que faz |
@@ -72,7 +78,7 @@ python main.py                              # execução completa (precisa do ER
 python main.py --sem-erp                    # simulação: extrai e valida, sem lançar no ERP
 ```
 
-Para ler do e-mail, mude `entrada.origem` para `"imap"` no `config.json` e preencha `IMAP_USUARIO`/`IMAP_SENHA` (no Gmail, use uma **senha de app**). Para ver o navegador trabalhando, mude `erp.headless` para `false`. Para guardar um **vídeo da execução** como evidência, ligue `erp.gravar_video` (o `.webm` vai para `dados/saida/videos`); `erp.lentidao_ms` deixa as ações mais lentas para quem for assistir.
+Para ler do e-mail, mude `entrada.origem` para `"imap"` no `config.json` e preencha `IMAP_USUARIO`/`IMAP_SENHA` (no Gmail, use uma **senha de app**). Para ver o navegador trabalhando, mude `erp.headless` para `false`. Para guardar um **vídeo da execução** como evidência, ligue `erp.gravar_video` (o `.webm` vai para `dados/saida/videos`); `erp.lentidao_ms` deixa as ações mais lentas para quem for assistir. Se o vídeo sair em branco (acontece com o Chromium sem janela do Playwright em algumas máquinas Windows), use `erp.canal: "chrome"` para gravar com o Chrome instalado.
 
 ## Testes
 
