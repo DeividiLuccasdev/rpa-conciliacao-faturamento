@@ -1,0 +1,46 @@
+{
+  "geral": {
+    "nome_robo": "Conciliacao e Faturamento",
+    "pasta_entrada": "dados/entrada",
+    "pasta_processados": "dados/processados",
+    "pasta_erros": "dados/erros",
+    "pasta_saida": "dados/saida",
+    "pasta_logs": "logs",
+    "max_tentativas_sistema": 3,
+    "espera_entre_tentativas_seg": 2
+  },
+  "entrada": {
+    "origem": "pasta",
+    "imap_servidor": "imap.gmail.com",
+    "imap_porta": 993,
+    "imap_caixa": "INBOX",
+    "assunto_filtro": "Fatura Fornecedor",
+    "apenas_nao_lidos": true,
+    "marcar_como_lido": true
+  },
+  "api_cnpj": {
+    "provedores": [
+      "https://brasilapi.com.br/api/cnpj/v1/{cnpj}",
+      "https://receitaws.com.br/v1/cnpj/{cnpj}"
+    ],
+    "timeout_seg": 15,
+    "situacoes_aceitas": ["ATIVA"]
+  },
+  "erp": {
+    "url_base": "http://localhost:5173",
+    "headless": true,
+    "timeout_ms": 8000,
+    "navegador": "chromium"
+  },
+  "relatorio": {
+    "prefixo_arquivo": "relatorio_faturas"
+  },
+  "notificacao": {
+    "email_ativo": false,
+    "smtp_servidor": "smtp.gmail.com",
+    "smtp_porta": 587,
+    "email_destinatarios": ["financeiro@exemplo.com"],
+    "webhook_ativo": false,
+    "webhook_tipo": "slack"
+  }
+}
